@@ -1,3 +1,5 @@
+# Windows에서 빌드가 "failed to execute bake"로 실패하면 현재 폴더의 드라이브 문자가 소문자(e:\)인 것이다.
+# VS Code 터미널에서 자주 생긴다. 대문자 경로로 다시 이동한 뒤 실행한다: cd E:\<저장소 폴더>
 name: demandlens-ai
 
 services:
@@ -7,7 +9,10 @@ services:
       POSTGRES_USER: demandlens
       POSTGRES_DB: demandlens
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env 파일에 POSTGRES_PASSWORD를 지정하세요}
+      DEMANDLENS_RO_PASSWORD: ${DEMANDLENS_RO_PASSWORD:?.env 파일에 DEMANDLENS_RO_PASSWORD를 지정하세요}
     volumes:
+      # DB를 처음 만들 때 한 번만 실행된다.
+      - ./infra/db/init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro
       # PostgreSQL 18부터는 /data가 아니라 상위 폴더를 붙여야 한다.
       - db-data:/var/lib/postgresql
     ports:
@@ -29,6 +34,8 @@ services:
       LOCAL_LLM_CODER_URL: ${LOCAL_LLM_CODER_URL:-http://host.docker.internal:8081}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ANALYSIS_DEADLINE_S: ${ANALYSIS_DEADLINE_S:-240}
+    volumes:
+      - ./data/raw:/srv/data/raw:ro
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     depends_on:

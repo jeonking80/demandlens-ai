@@ -30,7 +30,8 @@ include = ["app*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-p no:cacheprovider"
+addopts = "-p no:cacheprovider -m 'not real_data'"
+markers = ["real_data: data/raw의 원본 파일이 필요하고 1분 안팎 걸린다. pytest -m real_data로 실행한다"]
 
 [tool.ruff]
 line-length = 120
@@ -38,6 +39,9 @@ cache-dir = "/tmp/ruff"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"]  # 같은 이름의 폴더와 혼동하지 않게 한다
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Depends"]

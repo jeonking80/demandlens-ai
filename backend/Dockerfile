@@ -16,5 +16,5 @@ RUN mkdir app && touch app/__init__.py && pip install --no-cache-dir -e ".[dev]"
 COPY . .
 USER app
 
-# 워커 루프가 프로세스 안에서 돌므로 반드시 1개만 띄운다.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+# DB 구조를 먼저 맞춘다. 워커 루프가 프로세스 안에서 돌므로 uvicorn은 반드시 1개만 띄운다.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1"]
