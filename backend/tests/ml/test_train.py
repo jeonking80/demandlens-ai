@@ -17,8 +17,8 @@ pytestmark = pytest.mark.usefixtures("clean_db")
 
 def store(engine, weekly):
     with engine.begin() as conn:
-        conn.execute(text("INSERT INTO products (sku, name) SELECT s, s FROM unnest(CAST(:s AS text[])) s "
-                          "ON CONFLICT DO NOTHING"), {"s": sorted(set(weekly.sku))})
+        conn.execute(text("INSERT INTO products (sku, name, active) SELECT s, 'NAME ' || s, true "
+                          "FROM unnest(CAST(:s AS text[])) s ON CONFLICT DO NOTHING"), {"s": sorted(set(weekly.sku))})
         conn.execute(text("DELETE FROM weekly_sales"))
         conn.execute(text("INSERT INTO weekly_sales (sku, week_start, sold_units, gross_sales_gbp) "
                           "VALUES (:sku, :week_start, :sold_units, :gross_sales_gbp)"), weekly.to_dict("records"))

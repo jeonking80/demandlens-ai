@@ -11,6 +11,11 @@ ADMIN = [(method.upper(), re.sub(r"\{\w+\}", "1", path))
          for path, methods in app.openapi()["paths"].items() if path.startswith("/api/admin/") for method in methods]
 
 
+PUBLIC = {"/api/auth/login", "/api/auth/logout", "/api/health"}
+SIGNED_IN = [(method.upper(), re.sub(r"\{\w+\}", "1", path)) for path, methods in app.openapi()["paths"].items()
+             if path not in PUBLIC and not path.startswith("/api/admin/") for method in methods]
+
+
 def code(response):
     return response.status_code, response.json()["error"]["code"]
 
@@ -18,6 +23,7 @@ def code(response):
 def test_admin_routes_were_collected():
     assert ("POST", "/api/admin/imports") in ADMIN
     assert ("GET", "/api/admin/imports/1") in ADMIN
+    assert ("GET", "/api/dashboard") in SIGNED_IN
 
 
 @pytest.mark.parametrize("method,path", ADMIN)
@@ -25,6 +31,12 @@ def test_admin_api_needs_an_admin(client, login, method, path):
     assert code(client.request(method, path)) == (401, "UNAUTHENTICATED")
     assert code(login("staff").request(method, path)) == (403, "FORBIDDEN")
     assert login("admin").request(method, path).status_code not in (401, 403)
+
+
+@pytest.mark.parametrize("method,path", SIGNED_IN)
+def test_other_api_needs_a_login(client, login, method, path):
+    assert code(client.request(method, path)) == (401, "UNAUTHENTICATED")
+    assert login("staff").request(method, path).status_code not in (401, 403)
 
 
 def test_login_me_logout(client, login):

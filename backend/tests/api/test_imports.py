@@ -35,6 +35,8 @@ def test_import_runs_to_completion(admin, db_engine, settings):
     body = admin.get(f"/api/admin/imports/{job}").json()
     assert (body["status"], body["source_rows"], body["accepted_rows"], body["error"]) == ("SUCCEEDED", 2, 2, None)
     assert [row["job_id"] for row in admin.get("/api/admin/imports").json()] == [job]
+    with db_engine.connect() as conn:
+        assert conn.scalars(text("SELECT sku FROM inventory_scenarios")).all() == ["22384"]
 
 
 @pytest.mark.parametrize("name", ["../a.xlsx", "..\\a.xlsx", "/etc/a.xlsx", "C:a.xlsx", "sub/a.xlsx", "a.csv", "",

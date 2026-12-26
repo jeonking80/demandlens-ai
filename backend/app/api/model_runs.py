@@ -8,6 +8,7 @@ from sqlalchemy import Engine, text
 from app.api.errors import ApiError, registering_job
 from app.auth import require_admin
 from app.db import app_engine
+from app.ml.activate import activate
 from app.ml.train import new_experiment
 
 router = APIRouter(prefix="/api/admin/model-runs", tags=["model-runs"], dependencies=[Depends(require_admin)])
@@ -28,6 +29,10 @@ FROM training_experiments e
 class ExperimentAccepted(BaseModel):
     experiment_id: int
     run_ids: list[int]
+
+
+class Activated(BaseModel):
+    run_id: int
 
 
 class ModelRun(BaseModel):
@@ -73,3 +78,10 @@ def get_experiment(experiment_id: int, engine: Annotated[Engine, Depends(app_eng
     if row is None:
         raise ApiError(404, "JOB_NOT_FOUND", "그 번호의 학습 작업이 없습니다.")
     return Experiment(**row)
+
+
+@router.post("/{run_id}/activate")
+def activate_model(run_id: int, engine: Annotated[Engine, Depends(app_engine)]) -> Activated:
+    """실험 번호가 아니라 모델 실행 번호를 받는다."""
+    activate(engine, run_id)
+    return Activated(run_id=run_id)
