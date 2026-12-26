@@ -25,7 +25,7 @@ def test_import_runs_to_completion(admin, db_engine, settings):
     job = response.json()["job_id"]
     assert admin.get(f"/api/admin/imports/{job}").json()["status"] == "QUEUED"
 
-    worker = Worker(db_engine, job_specs(db_engine, settings.data_dir, settings.model_dir), poll_s=0.02)
+    worker = Worker(db_engine, job_specs(db_engine, db_engine, settings), poll_s=0.02)
     thread = threading.Thread(target=worker.run_blocking, daemon=True)
     thread.start()
     wait_for(lambda: admin.get(f"/api/admin/imports/{job}").json()["status"] in ("SUCCEEDED", "FAILED"))

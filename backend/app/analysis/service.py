@@ -60,6 +60,8 @@ class AnalysisResponse(BaseModel):
     llm_ms: int | None
     sql_ms: int | None
     total_ms: int
+    prompt_tokens: int | None
+    completion_tokens: int | None
 
 
 class Rejected(Exception):
@@ -102,7 +104,8 @@ async def analyze(question: str, option: LlmOption, user: User, policy: CallPoli
     try:
         if period.code:
             raise Rejected(period.code, _period_message(period.code, weeks), decided_by="server")
-        messages = build_messages(question, anchor, weeks, period.sales_weeks, period.needs_forecast)
+        messages = build_messages(question, anchor, weeks, period.sales_weeks, period.needs_forecast,
+                                  period.parts)
         result = await _answer(messages, option, period, weeks, policy, deadline, trace, readonly)
     except Rejected as error:
         rejected = error
@@ -117,7 +120,8 @@ async def analyze(question: str, option: LlmOption, user: User, policy: CallPoli
         rows=[[_cell(value) for value in row] for row in result.rows] if result else [],
         truncated=result.truncated if result else False, llm_request_count=trace.llm_requests,
         sql_execution_count=trace.sql_executions, queue_wait_ms=trace.stats.queue_wait_ms, llm_ms=trace.llm_ms,
-        sql_ms=trace.sql_ms, total_ms=round((time.monotonic() - started) * 1000))
+        sql_ms=trace.sql_ms, total_ms=round((time.monotonic() - started) * 1000),
+        prompt_tokens=trace.prompt_tokens, completion_tokens=trace.completion_tokens)
 
 
 async def _answer(messages: list[dict], option: LlmOption, period: QuestionPeriod, weeks: list[date],

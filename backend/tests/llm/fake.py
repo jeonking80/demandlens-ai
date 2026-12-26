@@ -3,6 +3,7 @@
 import json
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -32,21 +33,35 @@ def sse(content: str) -> str:
 
 
 class FakeLlm:
-    def __init__(self, *replies: Reply):
+    """`replies`는 순서대로 쓴다. 함수 하나를 주면 요청을 보고 답을 고른다."""
+
+    def __init__(self, *replies: Reply | Callable[[dict], Reply]):
         self.replies = list(replies) or [Reply()]  # 마지막 응답은 계속 반복한다
         self.requests: list[dict] = []
         self.headers: list[dict] = []
         self.spans: list[tuple[float, float]] = []
         self.disconnected = threading.Event()
+        self.props: dict | None = None  # 서버가 알려주는 모델과 ctx. 읽을 때마다 `on_props`를 부른다
+        self.on_props: Callable[[], None] = lambda: None
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                fake.on_props()
+                data = json.dumps(fake.props).encode()
+                self.send_response(200 if self.path == "/props" and fake.props else 503)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
             def do_POST(self):
                 started = time.monotonic()
                 raw = self.rfile.read(int(self.headers["Content-Length"]))
                 fake.headers.append(dict(self.headers) | {"path": self.path})
                 fake.requests.append(json.loads(raw))
                 reply = fake.replies.pop(0) if len(fake.replies) > 1 else fake.replies[0]
+                if callable(reply):
+                    reply = reply(fake.requests[-1])
                 if reply.hang:
                     self.connection.settimeout(10)
                     if self.connection.recv(1) == b"":

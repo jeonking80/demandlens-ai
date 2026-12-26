@@ -5,11 +5,13 @@
 
 import hashlib
 import json
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
 from app.llm.schema import ANSWER_SCHEMA
+
+Periods = Sequence[tuple[str, Collection[date]]]  # 질문에 적힌 표현과 그 기간의 주
 
 
 @dataclass(frozen=True)
@@ -18,6 +20,7 @@ class Example:
     sales_weeks: frozenset[date] | None
     needs_forecast: bool
     answer: dict
+    periods: Periods = ()
 
 
 def _answer(status: str, sql: str = "", explanation: str = "", start: str | None = None, end: str | None = None,
@@ -45,7 +48,8 @@ EXAMPLES = (
                 "SELECT sku, product_name, last_week_gbp, this_week_gbp FROM sales "
                 "WHERE this_week_gbp < last_week_gbp ORDER BY last_week_gbp - this_week_gbp DESC, sku",
                 "두 주의 판매액을 품목별로 나란히 구한 뒤 이번 주가 더 적은 품목만 남깁니다.",
-                "2011-11-21", "2011-11-28")),
+                "2011-11-21", "2011-11-28"),
+        (("지난주", [date(2011, 11, 21)]), ("이번 주", [date(2011, 11, 28)]))),
     Example(
         "다음 주에 가장 적게 팔릴 것으로 예측되는 품목 3개", None, True,
         _answer("ok",
@@ -58,9 +62,10 @@ EXAMPLES = (
 )
 
 
-def _inputs(question: str, sales_weeks: Collection[date] | None, needs_forecast: bool) -> str:
+def _inputs(question: str, sales_weeks: Collection[date] | None, needs_forecast: bool, periods: Periods) -> str:
     return "\n".join([
         f"sales_weeks: {_condition(sales_weeks)}",
+        *(f"period: {name} = {_condition(weeks)}" for name, weeks in periods),
         f"forecast: {'requested' if needs_forecast else 'not requested'}",
         f"question: {' '.join(question.split())}",
     ])
@@ -101,14 +106,15 @@ Input lines
 into sales_weeks.
 - data_range: the first and the last week_start in the data.
 - sales_weeks: the condition for the weeks that the question needs, or none.
+- period: only when the question names several periods, the condition for each of them.
 - forecast: whether the question asks for next week's forecast.
 
 SQL rules
 1. Write one SELECT statement. CTEs, subqueries, joins, UNION and window functions are allowed.
 2. Write view names with the schema, for example analytics.weekly_sales.
 3. Copy the sales_weeks condition unchanged into the WHERE clause of every SELECT that reads analytics.weekly_sales. \
-Do not calculate other dates. To compare weeks, read all of them with that condition and separate them with \
-CASE WHEN week_start = '...'.
+Do not calculate other dates. To compare periods, read all of them with that condition and separate them with \
+CASE WHEN and the condition of each period line, copied unchanged.
 4. Compare week_start only with 'YYYY-MM-DD' constants. Never put week_start in the ON clause of an outer join.
 5. If sales_weeks is none, do not read analytics.weekly_sales.
 6. Read analytics.forecast_next_week only if forecast is requested, and then always read it.
@@ -130,7 +136,7 @@ period_start and period_end are the first and the last week_start read from anal
 """
 
 SYSTEM = RULES + "\nExamples\n" + "\n".join(
-    f"\n{_inputs(example.question, example.sales_weeks, example.needs_forecast)}\n"
+    f"\n{_inputs(example.question, example.sales_weeks, example.needs_forecast, example.periods)}\n"
     f"answer: {json.dumps(example.answer, ensure_ascii=False)}"
     for example in EXAMPLES)
 
@@ -146,9 +152,9 @@ RETRY_REQUEST = "Correct the SQL and answer again with the complete JSON object.
 
 
 def build_messages(question: str, anchor: date, data_weeks: Collection[date], sales_weeks: Collection[date] | None,
-                   needs_forecast: bool) -> list[dict]:
+                   needs_forecast: bool, periods: Periods = ()) -> list[dict]:
     content = (f"anchor_date: {anchor}\ndata_range: {min(data_weeks)} to {max(data_weeks)}\n"
-               + _inputs(question, sales_weeks, needs_forecast))
+               + _inputs(question, sales_weeks, needs_forecast, periods))
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": content}]
 
 
@@ -165,6 +171,7 @@ def prompt_version() -> str:
     weeks = [date(2011, 1, 3), date(2011, 1, 10), date(2011, 1, 24)]
     samples = [build_messages("q", weeks[-1], weeks, chosen, forecast)
                for chosen, forecast in ((None, True), (weeks[:1], False), (weeks[:2], False), (weeks, False))]
+    samples.append(build_messages("q", weeks[-1], weeks, weeks, False, [("a", weeks[:1]), ("b", weeks[1:])]))
     samples += [retry_messages([], "SELECT 1", code, "42703") for code in RETRY_HINTS]
     content = json.dumps([samples, ANSWER_SCHEMA], ensure_ascii=False)
     return hashlib.sha256(content.encode()).hexdigest()[:12]

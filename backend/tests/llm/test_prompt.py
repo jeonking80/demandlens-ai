@@ -5,6 +5,7 @@ from datetime import date, timedelta
 import pytest
 from sqlalchemy import create_engine
 
+from app.analysis.question_period import resolve_period
 from app.llm import prompt
 from app.llm.adapter import SERVICE, CallStats, Deadline, generate
 from app.llm.prompt import EXAMPLES, SYSTEM, build_messages, retry_messages
@@ -41,6 +42,18 @@ def test_period_is_given_as_the_exact_condition(weeks, forecast, expected):
     text = build("질문", weeks, forecast)[1]["content"]
     assert expected in text
     assert extract_weeks(check_sql(f"SELECT 1 FROM analytics.weekly_sales WHERE {expected}"), WEEKS) == weeks
+
+
+def test_each_named_period_gets_its_own_condition():
+    weeks = frozenset(WEEKS[-8:])
+    periods = [("최근 4주", NOVEMBER), ("이전 4주", frozenset(WEEKS[-8:-4]))]
+    lines = build_messages("질문", ANCHOR, WEEKS, weeks, False, periods)[1]["content"].splitlines()
+    assert lines[3:5] == ["period: 최근 4주 = week_start BETWEEN '2011-11-07' AND '2011-11-28'",
+                          "period: 이전 4주 = week_start BETWEEN '2011-10-10' AND '2011-10-31'"]
+    for example in EXAMPLES:  # 예시에도 실제로 보내는 것과 같은 기간이 적혀 있다
+        found = resolve_period(example.question, ANCHOR, WEEKS)
+        assert {name: set(weeks) for name, weeks in example.periods} == {
+            name: set(weeks) for name, weeks in found.parts}
 
 
 def test_question_cannot_add_lines():

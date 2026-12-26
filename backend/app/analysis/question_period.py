@@ -56,6 +56,8 @@ class QuestionPeriod:
     sales_weeks: frozenset[date] | None
     needs_forecast: bool
     code: str | None  # 있으면 LLM을 부르지 않고 이 코드로 끝낸다
+    # 기간이 둘 이상이면 질문의 표현과 그 기간의 주. 어디서 나눌지도 LLM이 계산하지 않게 한다
+    parts: tuple[tuple[str, frozenset[date]], ...] = ()
 
 
 def resolve_period(question: str, anchor: date, data_weeks: list[date]) -> QuestionPeriod:
@@ -65,6 +67,7 @@ def resolve_period(question: str, anchor: date, data_weeks: list[date]) -> Quest
     recents = {min(int(match["recent"]), 999) for match in KNOWN.finditer(text) if match["recent"]}
     recent = max(recents, default=0)
     found: list[set[date]] = []
+    parts: dict[str, frozenset[date]] = {}
     codes: set[str] = set()
 
     def last(count: int, end: date = this_week) -> set[date]:
@@ -93,11 +96,13 @@ def resolve_period(question: str, anchor: date, data_weeks: list[date]) -> Quest
         if match["next"]:
             return FORECAST
         found.append(weeks_of(match))
+        parts[" ".join(match[0].split())] = frozenset(found[-1])
         return f"{SALES}{len(found) - 1}{SALES}"
 
     text = KNOWN.sub(mark, text)
     weeks = set().union(*found)
     for match in RANGE.finditer(text):  # "A 주부터 B 주까지"는 그 사이의 모든 주다
+        parts.clear()  # A와 B를 비교하는 것이 아니다
         first, end = found[int(match[1])], found[int(match[2])]
         if not first or not end or min(first) > max(end):
             codes.add(CLARIFY)
@@ -113,6 +118,7 @@ def resolve_period(question: str, anchor: date, data_weeks: list[date]) -> Quest
         codes.add(CLARIFY)  # "2011-10-03 주의 전주"처럼 어느 주의 전주인지 확실하지 않다
     if COMPARED.search(original) and FORECAST not in text and weeks == {this_week - WEEK}:
         weeks.add(this_week)  # 비교할 다른 기간을 적지 않았으면 이번 주와 비교한다
+        parts["이번 주"] = frozenset([this_week])
 
     needs_forecast = FORECAST in text or bool(FORECAST_WORD.search(text))
     if NOT_WEEKLY.search(text):
@@ -131,4 +137,5 @@ def resolve_period(question: str, anchor: date, data_weeks: list[date]) -> Quest
     for code in (OUT_OF_RANGE, UNSUPPORTED, CLARIFY):
         if code in codes:
             return QuestionPeriod(None, False, code)
-    return QuestionPeriod(frozenset(weeks) or None, needs_forecast, None)
+    several = len(set(parts.values())) > 1
+    return QuestionPeriod(frozenset(weeks) or None, needs_forecast, None, tuple(parts.items()) if several else ())

@@ -2,9 +2,10 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
 
 from sqlalchemy import Connection, Engine
+
+from app.config import Settings
 
 # 최종 결과를 저장하는 함수. 스스로 커밋하지 않는다. 워커가 완료 기록과 한 트랜잭션에서 실행한다.
 Finalize = Callable[[Connection], None]
@@ -19,9 +20,11 @@ class JobSpec:
     on_status: Callable[[Connection, int, str, str | None], None] | None = None
 
 
-def job_specs(engine: Engine, data_dir: Path, model_dir: Path) -> list[JobSpec]:
+def job_specs(engine: Engine, readonly: Engine, settings: Settings) -> list[JobSpec]:
     # 작업 모듈이 JobSpec을 쓰므로 여기서 불러온다.
     from app.etl.job import import_job
+    from app.evals.runner import evaluation_job
     from app.ml.train import training_job
 
-    return [import_job(engine, data_dir), training_job(engine, model_dir)]
+    return [import_job(engine, settings.data_dir), training_job(engine, settings.model_dir),
+            evaluation_job(engine, readonly, settings)]

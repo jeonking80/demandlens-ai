@@ -269,3 +269,10 @@ def test_llm_options(ask, client, login, settings):
     assert response.json()[2] == {"name": "gemini", "model": "gemini-3.8-flash", "is_external": True,
                                   "status": "configured", "timeout_s": 60}
     assert "secret" not in response.text and "127.0.0.1" not in response.text
+
+
+def test_the_model_is_told_the_weeks_of_each_named_period(ask):
+    found = ask("지난주보다 판매량이 늘어난 품목", answer(status="clarify"))
+    lines = found.llm.requests[0]["messages"][1]["content"].splitlines()
+    assert "period: 지난주 = week_start = '2011-11-21'" in lines
+    assert "period: 이번 주 = week_start = '2011-11-28'" in lines

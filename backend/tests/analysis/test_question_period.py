@@ -133,3 +133,22 @@ def test_no_period(question):
 def test_refused_without_llm(code, questions):
     assert {question: resolve(question).code for question in questions} == dict.fromkeys(questions, code)
     assert all(resolve(question).sales_weeks is None for question in questions)
+
+
+@pytest.mark.parametrize("question,parts", [
+    ("최근 4주 판매량이 이전 4주보다 많은 품목", {"최근 4주": WEEKS[-4:], "이전 4주": WEEKS[-8:-4]}),
+    ("이번 주 판매량이 최근 8주 평균보다 많은 품목", {"이번 주": THIS, "최근 8주": WEEKS[-8:]}),
+    ("지난주보다 판매량이 늘어난 품목", {"지난주": LAST, "이번 주": THIS}),
+    ("지난주 대비 이번 주 판매량", {"지난주": LAST, "이번 주": THIS}),
+    ("이번 주 판매량", {}),
+    ("이번 주 판매량과 이번 주 반품 수량", {}),
+    ("2011-10-03 주부터 2011-10-24 주까지 판매량", {}),  # 비교가 아니라 한 기간이다
+    ("이번 주 판매량과 다음 주 예상 판매량", {}),
+])
+def test_each_named_period_gets_its_own_weeks(question, parts):
+    """두 기간을 어디서 나눌지 LLM이 계산하면, 읽은 전체 기간은 맞는데 값이 틀린 답이 나온다."""
+    period = resolve(question)
+    assert period.code is None
+    assert dict(period.parts) == {name: frozenset(weeks) for name, weeks in parts.items()}
+    if parts:
+        assert period.sales_weeks == frozenset().union(*parts.values())
