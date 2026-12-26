@@ -11,7 +11,7 @@ ACCOUNTS = {"staff": "staff-password-1", "admin": "admin-password-1"}
 @pytest.fixture
 def settings(tmp_path):
     return Settings(staff_username="staff", staff_password=ACCOUNTS["staff"], admin_username="admin",
-                    admin_password=ACCOUNTS["admin"], session_secret="s" * 32, data_dir=tmp_path)
+                    admin_password=ACCOUNTS["admin"], session_secret="s" * 32, data_dir=tmp_path, model_dir=tmp_path)
 
 
 @pytest.fixture

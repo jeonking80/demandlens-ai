@@ -14,6 +14,8 @@ COPY pyproject.toml .
 RUN mkdir app && touch app/__init__.py && pip install --no-cache-dir -e ".[dev]"
 
 COPY . .
+# 볼륨을 붙여도 실행 계정이 쓸 수 있도록 폴더를 미리 만든다.
+RUN mkdir models && chown app models
 USER app
 
 # DB 구조를 먼저 맞춘다. 워커 루프가 프로세스 안에서 돌므로 uvicorn은 반드시 1개만 띄운다.

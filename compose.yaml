@@ -41,6 +41,7 @@ services:
       ANALYSIS_DEADLINE_S: ${ANALYSIS_DEADLINE_S:-240}
     volumes:
       - ./data/raw:/srv/data/raw:ro
+      - models:/srv/models
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     depends_on:
@@ -70,3 +71,4 @@ services:
 
 volumes:
   db-data:
+  models:

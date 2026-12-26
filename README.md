@@ -17,7 +17,7 @@ Windows에서 빌드가 `failed to execute bake`로 실패하면 현재 폴더�
 
 ```bash
 docker compose run --rm backend pytest -q              # 임시 DB를 만들어 쓰므로 적재한 데이터에 영향이 없다
-docker compose run --rm backend pytest -m real_data    # 원본 파일로 합계 대조, 약 1분
+docker compose run --rm backend pytest -m real_data    # 원본 파일로 합계 대조와 모델 학습, 약 1분
 npm --prefix frontend run test -- --run
 ```
 

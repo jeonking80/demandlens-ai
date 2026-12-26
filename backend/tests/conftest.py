@@ -55,7 +55,11 @@ def conn(db_engine):
 def clean_db(db_engine):
     """여러 연결을 쓰는 테스트는 되돌릴 수 없으므로 끝난 뒤 모두 비운다."""
     yield
-    with db_engine.begin() as connection:
+    empty_tables(db_engine)
+
+
+def empty_tables(engine):
+    with engine.begin() as connection:
         names = connection.scalars(text(
             "SELECT string_agg(quote_ident(tablename), ', ') FROM pg_tables "
             "WHERE schemaname = 'public' AND tablename <> 'alembic_version'")).one()

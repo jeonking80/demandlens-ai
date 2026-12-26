@@ -19,7 +19,9 @@ from app.ml.baselines import BASELINES
 from app.ml.features import build_features, load_weekly
 from app.ml.metrics import score
 from app.ml.split import split_rows
+from tests.conftest import empty_tables
 from tests.etl.test_load import new_job
+from tests.ml.test_train import experiment, forecasts, run, runs
 
 SOURCE = Path(__file__).parents[2] / "data" / "raw" / "online_retail.xlsx"
 pytestmark = [pytest.mark.real_data, pytest.mark.skipif(not SOURCE.exists(), reason="원본 파일이 없음")]
@@ -45,12 +47,14 @@ def loaded(db_engine):
         independent = pool.submit(read_independently)
         parsed = parse_file(SOURCE)
         raw = independent.result()
-    with db_engine.connect() as conn:
-        transaction = conn.begin()
-        result = store_sales(conn, parsed, new_job(conn))
-        rebuild_weekly(conn)
-        yield conn, parsed, result, raw
-        transaction.rollback()
+    try:
+        with db_engine.begin() as conn:  # 학습은 다른 연결로 읽으므로 커밋해 둔다
+            result = store_sales(conn, parsed, new_job(conn))
+            rebuild_weekly(conn)
+        with db_engine.connect() as conn:
+            yield conn, parsed, result, raw
+    finally:
+        empty_tables(db_engine)
 
 
 def test_counts_match_the_plan(loaded):
@@ -134,6 +138,42 @@ def test_baseline_validation_scores(loaded):
         total = actual.to_numpy().sum()
         assert (result.mae, result.wape, result.bias) == pytest.approx(
             (abs(error).mean(), abs(error).sum() / total, error.sum() / total))
+
+
+def product_wape(rows) -> pd.Series:
+    error = (rows["units"] - rows["sold_units"]).abs().groupby(rows["sku"]).sum()
+    return (error / rows.groupby("sku")["sold_units"].sum()).sort_values()
+
+
+def test_experiment_on_real_sales(loaded, db_engine, tmp_path):
+    conn, *_ = loaded
+    experiment_id = run(db_engine, tmp_path)
+    assert experiment(db_engine, experiment_id) == {"status": "SUCCEEDED", "error": None}
+
+    found = runs(db_engine, experiment_id)
+    sales = pd.DataFrame(conn.execute(text("SELECT sku, week_start AS target_week, sold_units "
+                                           "FROM weekly_sales")).mappings())
+    saved = pd.DataFrame(forecasts(db_engine, experiment_id))
+    print("\ndata_hash:", found["lightgbm"]["data_hash"])
+    for algorithm, rows in saved.groupby("algorithm"):
+        info = found[algorithm]
+        print(f"\n{algorithm}: role={info['selection_role']} eligible={info['is_eligible']}", info["hyperparams"])
+        assert (len(rows), rows["target_week"].max()) == (17 * 50, date(2011, 12, 5))
+        known = rows.merge(sales, on=["sku", "target_week"])
+        validation = known["target_week"] <= date(2011, 10, 3)
+        for name, part in (("validation", known[validation]), ("test", known[~validation])):
+            stored = info["metrics"][name]
+            error, total = part["units"] - part["sold_units"], part["sold_units"].sum()
+            assert len(part) == 400
+            assert (stored["mae"], stored["wape"], stored["bias"]) == pytest.approx(
+                (error.abs().mean(), error.abs().sum() / total, error.sum() / total), abs=0.006)
+            by_product = product_wape(part)
+            quartiles = by_product.quantile([0, .25, .5, .75, 1]).round(3).tolist()
+            worst = by_product.tail(5)[::-1].round(3).to_dict()
+            print(f"  {name}: {stored}\n    품목별 WAPE 사분위 {quartiles}, 최악 {worst}")
+        for config, metrics in sorted(info["metrics"].get("search", {}).items(), key=lambda item: item[1]["wape"]):
+            print(f"    {config:28} WAPE {metrics['wape']:.4f} Bias {metrics['bias']:+.4f} 보정 {metrics['clipped']}")
+        print("  다음 주 합계", round(rows[rows["target_week"] == date(2011, 12, 5)]["units"].sum()))
 
 
 def test_reload_adds_nothing_and_other_files_are_rejected(loaded):

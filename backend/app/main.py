@@ -9,7 +9,7 @@ from fastapi import Depends, FastAPI, Response
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.api import auth, imports
+from app.api import auth, imports, model_runs
 from app.api.errors import add_error_handlers
 from app.config import Settings, get_settings
 from app.db import app_engine, worker_engine
@@ -23,7 +23,8 @@ LLM_PROBE_TIMEOUT_S = 0.5
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    worker = Worker(worker_engine(), job_specs(app_engine(), get_settings().data_dir))
+    settings = get_settings()
+    worker = Worker(worker_engine(), job_specs(app_engine(), settings.data_dir, settings.model_dir))
     task = asyncio.create_task(worker.run())
     yield
     worker.stop()
@@ -35,7 +36,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)  # 상태 확인마다 기�
 
 app = FastAPI(title="DemandLens AI", lifespan=lifespan)
 add_error_handlers(app)
-for module in (auth, imports):
+for module in (auth, imports, model_runs):
     app.include_router(module.router)
 
 

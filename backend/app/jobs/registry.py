@@ -19,7 +19,9 @@ class JobSpec:
     on_status: Callable[[Connection, int, str, str | None], None] | None = None
 
 
-def job_specs(engine: Engine, data_dir: Path) -> list[JobSpec]:
-    from app.etl.job import import_job  # 작업 모듈이 JobSpec을 쓰므로 여기서 불러온다
+def job_specs(engine: Engine, data_dir: Path, model_dir: Path) -> list[JobSpec]:
+    # 작업 모듈이 JobSpec을 쓰므로 여기서 불러온다.
+    from app.etl.job import import_job
+    from app.ml.train import training_job
 
-    return [import_job(engine, data_dir)]
+    return [import_job(engine, data_dir), training_job(engine, model_dir)]

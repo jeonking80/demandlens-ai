@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     session_secret: SecretStr = Field(min_length=32)
 
     data_dir: Path = Path("/srv/data/raw")
+    model_dir: Path = Path("/srv/models")
 
     local_llm_router_url: str
     local_llm_coder_url: str
