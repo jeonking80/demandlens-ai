@@ -11,7 +11,7 @@ Docker Desktop과 Python 3.11 이상이 필요하다.
 3. 실행한다: `docker compose up -d --build --wait`
 4. `http://127.0.0.1:3100`에 접속한다.
 
-Windows에서 빌드가 `failed to execute bake`로 실패하면 현재 폴더의 드라이브 문자가 소문자(`e:\`)인 것이다. 대문자 경로(`cd E:\...`)로 이동한 뒤 다시 실행한다.
+Windows에서 빌드가 `failed to execute bake`로, 화면 시험이 `Vitest failed to find the current suite`로 실패하면 현재 폴더의 드라이브 문자가 소문자(`e:\`)인 것이다. 대문자 경로(`cd E:\...`)로 이동한 뒤 다시 실행한다.
 
 ## 테스트
 

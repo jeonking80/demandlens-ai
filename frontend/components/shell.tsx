@@ -8,7 +8,10 @@ import { type ApiState, useApi } from "@/lib/use-api";
 import { Failure, Loading } from "./state";
 
 // 화면을 만들 때마다 하나씩 늘린다.
-const MENU = [{ href: "/dashboard", label: "판매 대시보드" }];
+const MENU = [
+  { href: "/dashboard", label: "판매 대시보드" },
+  { href: "/analysis", label: "AI 데이터 분석" },
+];
 
 const ShellContext = createContext<{ user: Schemas["User"]; reloadNotice: () => void } | null>(null);
 

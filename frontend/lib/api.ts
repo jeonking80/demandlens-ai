@@ -19,6 +19,7 @@ export class ApiError extends Error {
     readonly status: number, // 서버에 닿지 못했으면 0
     readonly code: string,
     message: string,
+    readonly body?: unknown, // 오류와 함께 온 본문 전체. 분석 API는 생성된 SQL과 처리시간도 보낸다
   ) {
     super(message);
   }
@@ -39,12 +40,13 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   if (response.ok && body !== null) return body;
   // 백엔드가 꺼져 있으면 화면 서버가 JSON이 아닌 오류를 돌려준다.
   const detail = body?.error;
-  throw new ApiError(response.status, detail?.code ?? "UNEXPECTED", detail?.message ?? UNREACHABLE);
+  throw new ApiError(response.status, detail?.code ?? "UNEXPECTED", detail?.message ?? UNREACHABLE, body);
 }
 
-export function post<T>(url: string, body?: unknown): Promise<T> {
+export function post<T>(url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   return request<T>(url, {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
