@@ -53,6 +53,8 @@
 | 화면 시험 | 118개 통과 |
 | 전체 흐름 시험(e2e) | 4개 통과 |
 
+푸시한 뒤 GitHub Actions(Ubuntu)에서도 백엔드 시험 642개, 화면 시험 118개, 코드 검사, 타입 검사, 빌드가 통과했다([PR #1](https://github.com/jeonking80/demandlens-ai/pull/1)).
+
 찾아서 고친 것:
 
 | 내용 | 원인 |

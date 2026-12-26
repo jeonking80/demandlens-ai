@@ -2,9 +2,9 @@
 
 공개 판매 데이터로 만든 자연어 판매 조회, 다음 주 판매량 예측, 발주 검토 서비스다. 내 PC에서 돌리는 데모이며 실제 재고나 발주 시스템에 연결돼 있지 않다.
 
-- **판매 현황**: 50개 품목의 주별 판매량과 지난주 대비 증감
+- **판매 대시보드**: 50개 품목의 주별 판매량과 지난주 대비 증감
 - **AI 데이터 분석**: 한국어 질문을 로컬 LLM이 SQL로 바꾸고, 서버가 검사한 뒤 읽기 전용으로 조회
-- **판매량 예측과 재고 검토**: 다음 주 예측과 **가상** 재고로 발주 검토량 계산
+- **판매량 예측·재고 검토**: 다음 주 예측과 **가상** 재고로 발주 검토량 계산
 - **AI 검증·운영**: 데이터 적재, 모델 학습과 채택, LLM 평가, 차단된 SQL 기록
 
 ## 결과 요약
@@ -16,7 +16,7 @@
 | 판매량 예측 | LightGBM과 XGBoost가 테스트 구간에서 4주 이동평균보다 나빠 **ML을 채택하지 않음** |
 | 장애 시험 5종 | 모두 통과 |
 
-문서: [구조](docs/architecture.md), [API](docs/api.md), [LLM 비교](docs/llm-comparison.md), [예측 검증](docs/qa/ml.md), [SQL 안전성](docs/qa/sql-safety.md), [장애 시험](docs/qa/recovery.md), [개발계획서](개발계획서.md)
+문서: [1–2쪽 요약](docs/portfolio-summary.md), [구조](docs/architecture.md), [API](docs/api.md), [LLM 비교](docs/llm-comparison.md), [예측 검증](docs/qa/ml.md), [SQL 안전성](docs/qa/sql-safety.md), [장애 시험](docs/qa/recovery.md), [개발계획서](개발계획서.md)
 
 ## 실행
 
