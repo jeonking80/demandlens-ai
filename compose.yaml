@@ -1,0 +1,74 @@
+# Windows에서 빌드가 "failed to execute bake"로 실패하면 현재 폴더의 드라이브 문자가 소문자(e:\)인 것이다.
+# VS Code 터미널에서 자주 생긴다. 대문자 경로로 다시 이동한 뒤 실행한다: cd E:\<저장소 폴더>
+name: demandlens-ai
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: demandlens
+      POSTGRES_DB: demandlens
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env 파일에 POSTGRES_PASSWORD를 지정하세요}
+      DEMANDLENS_RO_PASSWORD: ${DEMANDLENS_RO_PASSWORD:?.env 파일에 DEMANDLENS_RO_PASSWORD를 지정하세요}
+    volumes:
+      # DB를 처음 만들 때 한 번만 실행된다.
+      - ./infra/db/init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro
+      # PostgreSQL 18부터는 /data가 아니라 상위 폴더를 붙여야 한다.
+      - db-data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:${DB_PORT:-15432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U demandlens -d demandlens"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    pull_policy: build
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?.env 파일에 POSTGRES_PASSWORD를 지정하세요}
+      DB_RO_PASSWORD: ${DEMANDLENS_RO_PASSWORD:?.env 파일에 DEMANDLENS_RO_PASSWORD를 지정하세요}
+      STAFF_USERNAME: ${STAFF_USERNAME:?.env 파일에 STAFF_USERNAME를 지정하세요}
+      STAFF_PASSWORD: ${STAFF_PASSWORD:?.env 파일에 STAFF_PASSWORD를 지정하세요}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?.env 파일에 ADMIN_USERNAME를 지정하세요}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?.env 파일에 ADMIN_PASSWORD를 지정하세요}
+      SESSION_SECRET: ${SESSION_SECRET:?.env 파일에 SESSION_SECRET를 지정하세요}
+      LOCAL_LLM_ROUTER_URL: ${LOCAL_LLM_ROUTER_URL:-http://host.docker.internal:8080}
+      LOCAL_LLM_CODER_URL: ${LOCAL_LLM_CODER_URL:-http://host.docker.internal:8081}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANALYSIS_DEADLINE_S: ${ANALYSIS_DEADLINE_S:-240}
+    volumes:
+      - ./data/raw:/srv/data/raw:ro
+      - models:/srv/models
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 20s
+
+  frontend:
+    build: ./frontend
+    pull_policy: build
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3100}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  db-data:
+  models:
