@@ -9,7 +9,7 @@ from fastapi import Depends, FastAPI, Response
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.api import analysis, auth, dashboard, evaluations, imports, model_runs, products, replenishment
+from app.api import analysis, auth, dashboard, evaluations, imports, model_runs, products, query_runs, replenishment
 from app.api.errors import add_error_handlers
 from app.config import Settings, get_settings
 from app.db import app_engine, ro_engine, worker_engine
@@ -35,7 +35,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)  # 상태 확인마다 기�
 
 app = FastAPI(title="DemandLens AI", lifespan=lifespan)
 add_error_handlers(app)
-for module in (auth, dashboard, products, replenishment, analysis, imports, model_runs, evaluations):
+for module in (auth, dashboard, products, replenishment, analysis, imports, model_runs, evaluations, query_runs):
     app.include_router(module.router)
 
 

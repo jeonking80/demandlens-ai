@@ -268,7 +268,7 @@ export interface paths {
         };
         /**
          * List Evaluations
-         * @description 최근 50건.
+         * @description 최근 50건과 공식 결과. 공식 결과는 구성마다 하나뿐이라 오래돼도 비교표에 남아야 한다.
          */
         get: operations["list_evaluations_api_admin_evaluations_get"];
         put?: never;
@@ -289,6 +289,26 @@ export interface paths {
         };
         /** Get Evaluation */
         get: operations["get_evaluation_api_admin_evaluations__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/query-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Query Runs
+         * @description 최근 50건. `blocked`면 안전성 검사가 막은 질의만 준다.
+         */
+        get: operations["list_query_runs_api_admin_query_runs_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -877,6 +897,33 @@ export interface components {
             question: string;
             /** Option */
             option: string;
+        };
+        /** QueryRun */
+        QueryRun: {
+            /** Query Id */
+            query_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "staff" | "admin";
+            /** Question */
+            question: string;
+            /** Model */
+            model: string;
+            /** Outcome Code */
+            outcome_code: string;
+            /** Sql Verdict */
+            sql_verdict: string | null;
+            /** Generated Sql */
+            generated_sql: string | null;
+            /** Sql Execution Count */
+            sql_execution_count: number;
         };
         /** ThisWeek */
         ThisWeek: {
@@ -1496,6 +1543,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvaluationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_query_runs_api_admin_query_runs_get: {
+        parameters: {
+            query?: {
+                blocked?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryRun"][];
                 };
             };
             /** @description Validation Error */

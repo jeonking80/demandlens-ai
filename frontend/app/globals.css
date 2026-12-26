@@ -203,3 +203,19 @@ textarea { width: 100%; padding: 8px 12px; border: 1px solid var(--axis); border
 .review-result strong { font-size: 24px; }
 .review-result .number { text-align: left; white-space: normal; }
 .hints { margin: 12px 0 0; padding-left: 18px; }
+
+/* AI 검증·운영 */
+.run { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 12px; }
+.run label { display: grid; gap: 2px; font-size: 13px; color: var(--ink-2); }
+.run input, .run select { color: var(--ink); font-size: 15px; }
+.status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.status .spinner { width: 14px; height: 14px; border-width: 2px; }
+.status.SUCCEEDED { color: var(--up); }
+.status.FAILED { color: var(--down); }
+.history { max-height: 400px; }
+.history td, .history th { vertical-align: top; }
+.card > h3 { margin: 20px 0 8px; font-size: 15px; }
+.nowrap { white-space: nowrap; }
+.small { min-height: 28px; padding: 2px 10px; font-size: 13px; }
+.adopt { display: grid; justify-items: start; gap: 2px; min-width: 150px; }
+.log-sql { max-width: 420px; margin: 0; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }

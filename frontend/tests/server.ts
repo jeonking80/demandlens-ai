@@ -3,12 +3,12 @@ import type { Schemas } from "@/lib/api";
 import { addDays } from "@/lib/format";
 
 /** 가짜 서버. 주소마다 `[상태, 본문]`을 정하고, 받은 요청을 차례로 적는다. 정하지 않은 주소는 404다. */
-export function serve(answers: Record<string, [number, unknown] | (() => Promise<Response>)>) {
+export function serve(answers: Record<string, [number, unknown] | ((init?: RequestInit) => Promise<Response>)>) {
   const requests: { url: string; init?: RequestInit }[] = [];
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     requests.push({ url, init });
     const answer = answers[url] ?? answers[url.split("?")[0]] ?? [404, { error: { code: "NOT_FOUND", message: url } }];
-    return typeof answer === "function" ? answer() : json(...answer);
+    return typeof answer === "function" ? answer(init) : json(...answer);
   });
   return requests;
 }
@@ -19,6 +19,7 @@ export const json = (status: number, body: unknown) =>
 export const failure = (code: string, message = code) => ({ error: { code, message } });
 
 export const STAFF: Schemas["User"] = { username: "staff", role: "staff" };
+export const ADMIN: Schemas["User"] = { username: "admin", role: "admin" };
 
 const WEEKS = Array.from({ length: 30 }, (_, index) => addDays("2011-05-09", index * 7));
 const change = (sku: string, now: number, before: number): Schemas["ProductChange"] => ({

@@ -7,11 +7,11 @@ import { post, type Schemas } from "@/lib/api";
 import { type ApiState, useApi } from "@/lib/use-api";
 import { Failure, Loading } from "./state";
 
-// 화면을 만들 때마다 하나씩 늘린다.
-const MENU = [
+const MENU: { href: string; label: string; adminOnly?: boolean }[] = [
   { href: "/dashboard", label: "판매 대시보드" },
   { href: "/analysis", label: "AI 데이터 분석" },
   { href: "/forecast", label: "판매량 예측·재고 검토" },
+  { href: "/ops", label: "AI 검증·운영", adminOnly: true },
 ];
 
 const ShellContext = createContext<{ user: Schemas["User"]; reloadNotice: () => void } | null>(null);
@@ -52,7 +52,7 @@ export function Shell({ children }: { children: ReactNode }) {
           DemandLens AI
         </Link>
         <nav aria-label="주 메뉴">
-          {MENU.map(({ href, label }) => (
+          {MENU.filter(({ adminOnly }) => !adminOnly || user.data?.role === "admin").map(({ href, label }) => (
             <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>
               {label}
             </Link>

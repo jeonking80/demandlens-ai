@@ -19,6 +19,15 @@ export function percent(value: number | null): string {
   return `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(1)}%`;
 }
 
+const clock = new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short", hourCycle: "h23" });
+export const moment = (iso: string) => clock.format(new Date(iso));
+
+/** 두 시각 사이의 시간. 95초 → 1분 35초 */
+export function elapsed(start: string, end: string): string {
+  const seconds = Math.round((Date.parse(end) - Date.parse(start)) / 1000);
+  return seconds < 60 ? `${seconds}초` : `${Math.floor(seconds / 60)}분 ${seconds % 60}초`;
+}
+
 /** 주 시작일에서 며칠이나 몇 주 떨어진 날. 시간대의 영향을 받지 않게 UTC로만 계산한다. */
 export function addDays(day: string, days: number): string {
   const date = new Date(`${day}T00:00:00Z`);

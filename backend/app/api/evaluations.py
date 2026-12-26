@@ -73,9 +73,11 @@ def create_evaluation(body: NewEvaluation, engine: Annotated[Engine, Depends(app
 
 @router.get("")
 def list_evaluations(engine: Annotated[Engine, Depends(app_engine)]) -> list[Evaluation]:
-    """최근 50건."""
+    """최근 50건과 공식 결과. 공식 결과는 구성마다 하나뿐이라 오래돼도 비교표에 남아야 한다."""
     with engine.connect() as conn:
-        rows = conn.execute(text(f"{SELECT} ORDER BY job_id DESC LIMIT 50")).mappings()
+        rows = conn.execute(text(f"{SELECT} WHERE is_official OR job_id IN "
+                                 "(SELECT job_id FROM eval_runs ORDER BY job_id DESC LIMIT 50) "
+                                 "ORDER BY job_id DESC")).mappings()
         return [Evaluation(**row) for row in rows]
 
 

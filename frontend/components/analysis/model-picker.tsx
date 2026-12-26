@@ -15,6 +15,15 @@ export function firstChoice(options: Option[]): Option | undefined {
   return local.find((option) => option.status === "ok") ?? local[0];
 }
 
+export function ExternalWarning() {
+  return (
+    <p className="warning">
+      질문, 뷰 구조와 지표 정의, 기준일과 조회 기간이 외부로 전송됩니다. 재시도할 때는 생성된 SQL과 오류 코드도
+      전송되며, 조회 결과는 전송되지 않습니다.
+    </p>
+  );
+}
+
 type Props = { options: ApiState<Option[]>; selected?: Option; disabled: boolean; onSelect: (name: string) => void };
 
 export function ModelPicker({ options, selected, disabled, onSelect }: Props) {
@@ -48,10 +57,7 @@ export function ModelPicker({ options, selected, disabled, onSelect }: Props) {
             <p className="note">외부 모델(Gemini)은 API 키가 없어 미설정입니다.</p>
           )}
           {selected?.is_external && (
-            <p className="warning">
-              질문, 뷰 구조와 지표 정의, 기준일과 조회 기간이 외부로 전송됩니다. 재시도할 때는 생성된 SQL과 오류 코드도
-              전송되며, 조회 결과는 전송되지 않습니다.
-            </p>
+            <ExternalWarning />
           )}
         </>
       ) : options.error ? (

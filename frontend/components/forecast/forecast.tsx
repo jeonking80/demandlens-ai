@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ModelComparison } from "@/components/model-comparison";
 import { NoSales } from "@/components/no-sales";
 import { useReloadNotice, useUser } from "@/components/shell";
 import { Failure, Loading } from "@/components/state";
@@ -8,7 +9,6 @@ import type { Schemas } from "@/lib/api";
 import { addDays, decimal, percent, units } from "@/lib/format";
 import { algorithmName, underforecasts } from "@/lib/models";
 import { useApi } from "@/lib/use-api";
-import { Comparison } from "./comparison";
 import { ForecastTrend } from "./forecast-trend";
 import { Replenishment } from "./replenishment";
 
@@ -68,7 +68,17 @@ export function Forecast() {
         {model ? <Summary product={data} model={model} /> : <OnHold />}
         <ForecastTrend product={data} />
         {model && <Replenishment key={data.sku} product={data} model={model} onModelChange={product.reload} />}
-        {model && <Comparison models={model.comparison} />}
+        {model && (
+          <section className="card" aria-labelledby="comparison-title">
+            <div className="card-head">
+              <div>
+                <h2 id="comparison-title">후보 모델 비교</h2>
+                <p className="note">분석 대상 품목 전체의 성적입니다. 고른 품목만의 성적이 아닙니다.</p>
+              </div>
+            </div>
+            <ModelComparison models={model.comparison} />
+          </section>
+        )}
       </div>
     </>
   );
@@ -118,7 +128,7 @@ function OnHold() {
       <h2 id="hold-title">발주 검토 보류</h2>
       <p>
         채택한 모델이 없어 다음 주 판매량을 예측할 수 없습니다.{" "}
-        {admin ? "모델을 학습하고 채택하면" : "관리자가 모델을 채택하면"} 예측과 발주 검토량이 나타납니다.
+        {admin ? "AI 검증·운영 화면에서 모델을 학습하고 채택하면" : "관리자가 모델을 채택하면"} 예측과 발주 검토량이 나타납니다.
       </p>
     </section>
   );

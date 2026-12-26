@@ -1,26 +1,22 @@
+import type { ReactNode } from "react";
 import type { Schemas } from "@/lib/api";
 import { percent } from "@/lib/format";
 import { algorithmName } from "@/lib/models";
 
-type Model = Schemas["ComparedModel"];
+export type Model = Schemas["ComparedModel"];
 const ROLES = { ml_candidate: "ML 후보", baseline_candidate: "기준 후보" };
 const ratio = (value: number | null) => (value === null ? "계산 불가" : `${(value * 100).toFixed(1)}%`);
 
-function decision(model: Model) {
+function decision(model: Model): ReactNode {
   if (model.is_active) return <strong>채택 중</strong>;
   if (model.is_eligible) return "채택 가능";
   return model.selection_role ? "자격 미달" : "후보 아님";
 }
 
-export function Comparison({ models }: { models: Model[] }) {
+/** `decide`를 주면 마지막 열에 판정 대신 그것을 보여준다. */
+export function ModelComparison({ models, decide = decision }: { models: Model[]; decide?: (model: Model) => ReactNode }) {
   return (
-    <section className="card" aria-labelledby="comparison-title">
-      <div className="card-head">
-        <div>
-          <h2 id="comparison-title">후보 모델 비교</h2>
-          <p className="note">분석 대상 품목 전체의 성적입니다. 고른 품목만의 성적이 아닙니다.</p>
-        </div>
-      </div>
+    <>
       <div className="scroll">
         <table>
           <thead>
@@ -55,7 +51,7 @@ export function Comparison({ models }: { models: Model[] }) {
                     {percent(metrics.bias === null ? null : metrics.bias * 100)}
                   </td>,
                 ])}
-                <td>{decision(model)}</td>
+                <td>{decide(model)}</td>
               </tr>
             ))}
           </tbody>
@@ -67,6 +63,6 @@ export function Comparison({ models }: { models: Model[] }) {
         <li>Bias가 음수면 실제보다 적게, 양수면 많게 예측한 것입니다.</li>
         <li>ML 후보는 검증과 테스트 WAPE가 모두 기준 후보보다 작아야 채택할 수 있습니다.</li>
       </ul>
-    </section>
+    </>
   );
 }
