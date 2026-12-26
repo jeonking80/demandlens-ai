@@ -1,0 +1,9 @@
+{
+  "cases_sha256": "a29c4ad5e5fb300a48c1fc726ee2e070bfa4d9443c2380e2853f10928e9ca7f7",
+  "forecast_run_id": 2,
+  "default_config": "qwen14b_gpu",
+  "configs": {
+    "qwen3_4b_cpu": "83bd802dac5a08d4227c733c65dccc88263611f8f102dd22794d4d8eac0f227c",
+    "qwen14b_gpu": "92db2089406376f2d743cce66115b48ad6b92111e27b642cb88476d1f1c10858"
+  }
+}
