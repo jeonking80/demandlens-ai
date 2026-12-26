@@ -1,8 +1,11 @@
 const whole = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
+const precise = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 2 });
 const compact = new Intl.NumberFormat("ko-KR", { notation: "compact", maximumFractionDigits: 1 });
 
 export const units = (value: number) => `${whole.format(value)}개`;
 export const count = (value: number) => whole.format(value);
+/** 예측값용. 서버가 소수 둘째 자리까지 저장하므로 줄이지 않고 보여준다. */
+export const decimal = (value: number) => precise.format(value).replace("-", "−");
 export const gbp = (value: number) => `£${whole.format(value)}`;
 /** 축 눈금용: 12000 → 1.2만 */
 export const short = (value: number) => (Math.abs(value) < 10_000 ? whole.format(value) : compact.format(value));

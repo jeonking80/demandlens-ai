@@ -1,8 +1,9 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Empty, Failure, Loading } from "@/components/state";
-import { useReloadNotice, useUser } from "@/components/shell";
+import { NoSales } from "@/components/no-sales";
+import { useReloadNotice } from "@/components/shell";
+import { Failure, Loading } from "@/components/state";
 import type { Schemas } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { Changes } from "./changes";
@@ -13,7 +14,6 @@ import { Trend } from "./trend";
 
 /** 조회 조건은 주소에 둔다. 새로 고치거나 주소를 공유해도 같은 화면이 나온다. */
 export function Dashboard() {
-  const user = useUser();
   const reloadNotice = useReloadNotice();
   const router = useRouter();
   const pathname = usePathname();
@@ -35,15 +35,7 @@ export function Dashboard() {
   }
 
   if (dashboard.error?.code === "NO_SALES_DATA") {
-    return (
-      <Empty title="아직 판매 데이터가 없습니다">
-        <p>
-          {user.role === "admin"
-            ? "원본 파일을 적재하면 이 화면에 판매 현황이 나타납니다."
-            : "관리자가 판매 데이터를 적재하면 이 화면에 판매 현황이 나타납니다."}
-        </p>
-      </Empty>
-    );
+    return <NoSales />;
   }
   const failed = [dashboard, products, product].filter((state) => state.error);
   if (failed[0]?.error) {

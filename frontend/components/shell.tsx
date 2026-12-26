@@ -11,6 +11,7 @@ import { Failure, Loading } from "./state";
 const MENU = [
   { href: "/dashboard", label: "판매 대시보드" },
   { href: "/analysis", label: "AI 데이터 분석" },
+  { href: "/forecast", label: "판매량 예측·재고 검토" },
 ];
 
 const ShellContext = createContext<{ user: Schemas["User"]; reloadNotice: () => void } | null>(null);
