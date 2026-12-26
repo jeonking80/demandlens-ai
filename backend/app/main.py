@@ -1,5 +1,7 @@
 import asyncio
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 import httpx
@@ -7,14 +9,34 @@ from fastapi import Depends, FastAPI, Response
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.api import auth, imports
+from app.api.errors import add_error_handlers
 from app.config import Settings, get_settings
-from app.db import app_engine
+from app.db import app_engine, worker_engine
+from app.jobs.registry import job_specs
+from app.jobs.worker import Worker
 
 logger = logging.getLogger(__name__)
 
 LLM_PROBE_TIMEOUT_S = 0.5
 
-app = FastAPI(title="DemandLens AI")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    worker = Worker(worker_engine(), job_specs(app_engine(), get_settings().data_dir))
+    task = asyncio.create_task(worker.run())
+    yield
+    worker.stop()
+    await task
+
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # 상태 확인마다 기록이 쌓이지 않게 한다
+
+app = FastAPI(title="DemandLens AI", lifespan=lifespan)
+add_error_handlers(app)
+for module in (auth, imports):
+    app.include_router(module.router)
 
 
 def probe_db(engine: Engine) -> str:

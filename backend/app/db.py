@@ -1,6 +1,7 @@
 from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine
+from sqlalchemy.pool import NullPool
 
 from app.config import get_settings
 
@@ -14,6 +15,16 @@ def app_engine() -> Engine:
     settings = get_settings()
     url = settings.db_url("demandlens", settings.db_password)
     return create_engine(url, pool_pre_ping=True, connect_args=CONNECT_ARGS)
+
+
+@lru_cache
+def worker_engine() -> Engine:
+    """워커의 전용 연결."""
+    settings = get_settings()
+    url = settings.db_url("demandlens", settings.db_password)
+    # 작업이 오래 걸리는 동안 끊긴 연결을 알아챌 수 있게 한다.
+    keepalive = {"keepalives_idle": 10, "keepalives_interval": 5, "keepalives_count": 3}
+    return create_engine(url, poolclass=NullPool, connect_args=CONNECT_ARGS | keepalive)
 
 
 @lru_cache

@@ -1,6 +1,7 @@
 from functools import lru_cache
+from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings
 from sqlalchemy import URL
 
@@ -13,6 +14,15 @@ class Settings(BaseSettings):
     db_name: str = "demandlens"
     db_password: SecretStr
     db_ro_password: SecretStr
+
+    # 데모 계정 2개와 로그인 쿠키 서명 키
+    staff_username: str = Field(min_length=1)
+    staff_password: SecretStr = Field(min_length=8)
+    admin_username: str = Field(min_length=1)
+    admin_password: SecretStr = Field(min_length=8)
+    session_secret: SecretStr = Field(min_length=32)
+
+    data_dir: Path = Path("/srv/data/raw")
 
     local_llm_router_url: str
     local_llm_coder_url: str

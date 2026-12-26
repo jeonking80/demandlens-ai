@@ -6,7 +6,7 @@
 
 Docker Desktop과 Python 3.11 이상이 필요하다.
 
-1. `.env.example`을 `.env`로 복사하고 비밀번호 두 개를 바꾼다.
+1. `.env.example`을 `.env`로 복사하고 `change-me`로 시작하는 값을 모두 바꾼다. 로그인 계정도 여기서 정한다.
 2. 원본 데이터를 받는다: `python scripts/fetch_data.py`
 3. 실행한다: `docker compose up -d --build --wait`
 4. `http://127.0.0.1:3100`에 접속한다.
