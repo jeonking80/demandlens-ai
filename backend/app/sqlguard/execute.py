@@ -37,10 +37,10 @@ def _active_run(conn: Connection) -> int | None:
     return conn.exec_driver_sql("SELECT run_id FROM analytics.forecast_next_week LIMIT 1").scalar()
 
 
-def run_readonly(engine: Engine, checked: CheckedSql) -> QueryResult:
-    """`engine`은 읽기 전용 계정(`ro_engine`)이다."""
+def run_readonly(engine: Engine, checked: CheckedSql, timeout_ms: int = TIMEOUT_MS) -> QueryResult:
+    """`engine`은 읽기 전용 계정(`ro_engine`)이다. 제한시간은 `TIMEOUT_MS`보다 줄일 수만 있다."""
     with engine.connect().execution_options(isolation_level="REPEATABLE READ", postgresql_readonly=True) as conn:
-        conn.exec_driver_sql(f"SET LOCAL statement_timeout = {TIMEOUT_MS}")
+        conn.exec_driver_sql(f"SET LOCAL statement_timeout = {max(1, min(timeout_ms, TIMEOUT_MS))}")
         # 한 트랜잭션에서는 같은 시점의 데이터만 보이므로, 이 뒤에 모델이 바뀌어도 번호와 예측이 어긋나지 않는다.
         run_id = _active_run(conn) if "forecast_next_week" in checked.views else None
         started = time.perf_counter()

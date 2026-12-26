@@ -27,6 +27,7 @@ def sse(content: str) -> str:
     chunks += [{"choices": [{"finish_reason": None, "delta": {"content": piece}}]} for piece in pieces]
     chunks += [{"choices": [{"finish_reason": "stop", "delta": {}}]},
                {"choices": [], "usage": {"prompt_tokens": 11, "completion_tokens": 7}}]
+    chunks = [chunk | {"model": "fake-model"} for chunk in chunks]
     return "".join(f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n" for chunk in chunks) + "data: [DONE]\n\n"
 
 

@@ -60,6 +60,7 @@ def test_every_option_returns_the_same_shape(fake_llm, name):
     result = call(option(name, server.url), stats=stats)
     assert (result.content, result.prompt_tokens, result.completion_tokens) == (server.replies[0].content, 11, 7)
     assert result.llm_ms >= 0
+    assert result.model == "fake-model"  # 요청한 이름이 아니라 서버가 알려준 이름
     assert (stats.resend_count, stats.resend_wait_ms) == (0, 0)
     request, = server.requests
     assert request["messages"] == MESSAGES

@@ -55,7 +55,7 @@ def test_db_ok_and_llm_down(health):
 
 
 def test_llm_is_ok_only_when_ready(health, llm_server):
-    body = health(local_llm_router_url=llm_server(200), local_llm_coder_url=llm_server(503)).json()
+    body = health(local_llm_router_url=llm_server(200) + "/", local_llm_coder_url=llm_server(503)).json()
     assert (body["router"], body["coder"]) == ("ok", "down")  # 503은 모델을 불러오는 중
 
 

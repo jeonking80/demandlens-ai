@@ -104,6 +104,7 @@ class LlmResult:
     prompt_tokens: int | None
     completion_tokens: int | None
     llm_ms: int
+    model: str | None = None  # 서버가 알려준 실제 모델. 8081 포트에는 14B 대신 7B가 떠 있을 수 있다
 
 
 def effective_policy(option_name: str, policy: CallPolicy) -> CallPolicy:
@@ -219,19 +220,19 @@ async def _post(option: LlmOption, request: dict, timeout: float) -> Reply:
 
 def _join_stream(content: bytes) -> dict | None:
     """조각으로 온 답을 한 번에 받은 답과 같은 모양으로 합친다. 끝 표시가 없으면 도중에 끊긴 것이다."""
-    parts, finish_reason, usage = [], None, None
+    parts, finish_reason, usage, model = [], None, None, None
     for line in content.split(b"\n"):
         if not line.startswith(b"data:"):
             continue
         data = line.removeprefix(b"data:").strip()
         if data == b"[DONE]":
             return {"choices": [{"finish_reason": finish_reason, "message": {"content": "".join(parts)}}],
-                    "usage": usage}
+                    "usage": usage, "model": model}
         chunk = json.loads(data)
         for choice in chunk["choices"]:  # 도중에 난 오류에는 choices가 없다
             parts.append(choice["delta"].get("content") or "")
             finish_reason = choice.get("finish_reason") or finish_reason
-        usage = chunk.get("usage") or usage
+        usage, model = chunk.get("usage") or usage, chunk.get("model") or model
     return None
 
 
@@ -261,9 +262,11 @@ def _result(option: LlmOption, reply: Reply) -> LlmResult:
         content = choice["message"].get("content")
         usage = reply.body.get("usage") or {}
         tokens = usage.get("prompt_tokens"), usage.get("completion_tokens")
+        model = reply.body.get("model")
     except (KeyError, IndexError, TypeError, AttributeError):
         logger.warning("LLM 응답 형식 오류: %s", option.name)
         raise LlmUnavailable from None
     if choice.get("finish_reason") != "stop":  # 답이 잘렸거나 걸러졌다. 스키마 검사에서 실패로 드러난다
         logger.warning("LLM 답이 끝까지 오지 않음: %s", option.name)
-    return LlmResult(content if isinstance(content, str) else "", *tokens, llm_ms=reply.elapsed_ms)
+    return LlmResult(content if isinstance(content, str) else "", *tokens, llm_ms=reply.elapsed_ms,
+                     model=model if isinstance(model, str) else None)
