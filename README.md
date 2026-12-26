@@ -21,6 +21,8 @@ docker compose run --rm backend pytest -m real_data    # 원본 파일로 합계
 npm --prefix frontend run test -- --run
 ```
 
+백엔드 API를 바꾸면 `python scripts/generate_api_types.py`로 화면의 API 타입(`frontend/lib/api-types.ts`)을 다시 만든다. 손으로 고치지 않는다.
+
 ## 데이터 교체
 
 원본 파일은 하나만 적재할 수 있다. 다른 파일로 바꾸려면 DB를 초기화한다. **적재한 데이터, 학습 결과, 평가 기록이 모두 지워진다.**

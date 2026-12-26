@@ -1,8 +1,5 @@
+import { redirect } from "next/navigation";
+
 export default function Home() {
-  return (
-    <main>
-      <h1>DemandLens AI</h1>
-      <p>공개 과거 데이터를 사용합니다. 화면은 준비 중입니다.</p>
-    </main>
-  );
+  redirect("/dashboard"); // 로그인하지 않았으면 거기서 로그인 화면으로 간다
 }
