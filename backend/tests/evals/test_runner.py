@@ -234,8 +234,10 @@ def test_changing_the_rules_changes_the_condition(lab, tmp_path, monkeypatch):
         return load_conditions(lab.settings, "dev", "qwen14b_gpu").config_hash
 
     before, rules = current(), copy / "analysis" / "question_period.py"
-    rules.write_bytes(rules.read_bytes().replace(b"\n", b"\r\n"))
-    assert current() == before
+    lines = rules.read_bytes().replace(b"\r\n", b"\n")  # Windows에서 새로 받은 파일은 이미 \r\n이다
+    for newline in (b"\n", b"\r\n"):
+        rules.write_bytes(lines.replace(b"\n", newline))
+        assert current() == before
     rules.write_bytes(rules.read_bytes() + b"# changed\n")
     assert current() != before
 
