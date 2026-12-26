@@ -15,6 +15,10 @@ from sqlalchemy import text
 
 from app.etl.load import ImportRejected, parse_file, store_sales
 from app.etl.weekly import anchor_date, rebuild_weekly
+from app.ml.baselines import BASELINES
+from app.ml.features import build_features, load_weekly
+from app.ml.metrics import score
+from app.ml.split import split_rows
 from tests.etl.test_load import new_job
 
 SOURCE = Path(__file__).parents[2] / "data" / "raw" / "online_retail.xlsx"
@@ -107,6 +111,29 @@ def test_weekly_totals_match_the_source(loaded):
         difference = db[column].astype(float) - source.reindex(db.index, fill_value=0)
         assert difference.abs().max() < 0.0051  # 판매액은 칸마다 펜스 단위로 반올림한다
     assert anchor_date(conn) == date(2011, 12, 4)
+
+
+def test_baseline_validation_scores(loaded):
+    """검증 구간만 채점한다. 테스트 구간은 후보를 확정한 뒤 한 번만 채점한다."""
+    conn, *_ = loaded
+    parts = split_rows(build_features(load_weekly(conn)))
+    print("\nrows:", {name: len(part) for name, part in parts._asdict().items()})
+    assert [len(part) for part in parts] == [1_543, 400, 400, 50]
+
+    # 특성 코드를 거치지 않고 품목 x 주 표에서 다시 계산한다.
+    table = pd.DataFrame(conn.execute(text("SELECT sku, week_start, sold_units FROM weekly_sales")).mappings())
+    table = table.pivot(index="week_start", columns="sku", values="sold_units").astype(float).sort_index()
+    weeks = slice(date(2011, 8, 15), date(2011, 10, 3))
+    actual = table.loc[weeks]
+    expected = {"naive_last_week": table.shift(1).loc[weeks],
+                "moving_avg_4w": table.rolling(4).mean().shift(1).loc[weeks]}
+    for name, predict in BASELINES.items():
+        result = score(parts.validation["y"], predict(parts.validation))
+        print(name, result)
+        error = (expected[name] - actual).to_numpy()
+        total = actual.to_numpy().sum()
+        assert (result.mae, result.wape, result.bias) == pytest.approx(
+            (abs(error).mean(), abs(error).sum() / total, error.sum() / total))
 
 
 def test_reload_adds_nothing_and_other_files_are_rejected(loaded):
